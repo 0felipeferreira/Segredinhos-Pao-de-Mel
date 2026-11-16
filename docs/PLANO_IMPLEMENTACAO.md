@@ -121,13 +121,17 @@ Saída: três documentos revisados; nenhum código de produto. Requisitos analis
 
 ## 7. Fase 4 — receitas, produção e custo
 
+**Atualização documental em 16/11/2026 — Fase 4 ainda não autorizada:** receita real em [RECEITA_ESTHER.md](RECEITA_ESTHER.md), J-19 a J-21. Unidade de registro: fornadas inteiras positivas. Uma fornada = receita completa + duas formas do mesmo tamanho, com 50 unidades de chocolate e 50 de doce de leite; total 100. O modelo operacional anterior por quantidade de formas/sabor isolado foi superado para o processo atual. Medidas culinárias/embalagens ainda não podem ser utilizadas diretamente em baixas de g/ml/un sem equivalências reais.
+
+No futuro planejamento autorizado: F4-01 deverá configurar a receita por fornada e sua relação com as formas/duas saídas fixas; F4-02 deverá calcular 100N unidades totais e 50N por sabor, consumindo a receita completa N vezes; F4-03 deverá calcular capacidade em fornadas completas sem somar capacidades isoladas por sabor. O desenho concreto de tabelas/componentes e histórico exige aprovação própria. Não alterar `molds` ou preencher rendimentos automaticamente. A tabela abaixo é atualizada para refletir o processo confirmado, sem autorizar sua execução.
+
 **Entrada:** autorização, P-04/P-05/P-06/P-09 resolvidas para os cálculos; P-13 para correções de produção. Dados reais necessários para aceitação operacional; infraestrutura de cálculo pode ser testada com fixtures sintéticas isoladas.
 
 | Ordem / tarefa | Entrega | Critério de conclusão |
 |---|---|---|
-| F4-01 | Configurar receita, forma e sabor | Quantidades/compatibilidade/rendimento definidos; versão histórica ou snapshot aprovado preserva produções anteriores. Componentes compartilhados apenas se aprovados. |
-| F4-02 | Implementar cálculo de consumo/unidades | Número de formas × rendimento; consumo da configuração escolhida; distribuição mista apenas na regra aprovada. Receita incompleta impede cálculo operacional. |
-| F4-03 | Implementar capacidade e insuficiência | Ingrediente limitante e saldo utilizável corretos; cenários por sabor/forma identificados; recursos compartilhados não duplicados. |
+| F4-01 | Configurar receita por fornada, formas e saídas dos dois sabores | Relação de duas formas do mesmo tamanho e 50 unidades por sabor preservada; completar equivalências reais dos insumos e aprovar identificação das formas, modelo e histórico. Componentes técnicos apenas se aprovados. |
+| F4-02 | Implementar cálculo de consumo/unidades por fornada completa | N inteiro positivo; produção de 100N unidades, sendo 50N de cada sabor; receita completa consumida N vezes. Não duplicar massa/cobertura, não permitir sabor isolado e não calcular consumo operacional com medidas incompletas. |
+| F4-03 | Implementar capacidade em fornadas completas e insuficiência | Ingrediente limitante, saldo utilizável e quantidade de fornadas completas corretos; não somar capacidades independentes por sabor; política de insuficiência aprovada antes da execução. |
 | F4-04 | Registrar produção com baixa atômica | Sessão validada, saldo relido/bloqueado, consumo integral e produção salvos juntos; política aprovada de insuficiência; concorrência/reenvio sem duplicação. |
 | F4-05 | Apurar custo e preservar histórico | Método aprovado e precisão definidos; custo da fornada/unidade conservado mesmo após alteração de compra/catálogo/receita. |
 | F4-06 | Homologar configurações reais fornecidas | Resultados conferidos com Esther, sem inventar ingredientes, receita ou rendimento. Se os dados não chegarem, registrar limite e não declarar aceitação operacional. |

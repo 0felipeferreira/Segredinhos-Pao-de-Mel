@@ -1,5 +1,17 @@
 # Decisões e propostas — Segredinhos Pão de Mel
 
+## Atualização documental — receita real da Esther, 16/11/2026
+
+Fonte: receita fornecida pelo solicitante nesta sessão. Transcrição integral e limites em [RECEITA_ESTHER.md](RECEITA_ESTHER.md). Esta atualização prevalece sobre propostas históricas conflitantes de produção por forma/sabor e não autoriza a Fase 4.
+
+| ID | Estado e decisão |
+|---|---|
+| J-19 | [CONFIRMADO] Uma receita completa é uma fornada de duas formas do mesmo tamanho: uma produz 50 unidades de chocolate, outra 50 de doce de leite; total 100. Sempre produzir ambos os sabores juntos; entrada do sistema em número inteiro positivo de fornadas, sem produção individual por sabor no processo atual. |
+| J-20 | [CONFIRMADO] Receita real registrada nas medidas originais, separando massa, brigadeiro, doce de leite (500 g Itambé) e cobertura (1,5 kg de chocolate fracionado Harald Top). Não inventar marcas/conteúdo de embalagens, volumes ou conversões culinárias. Dados completos no documento de receita. |
+| J-21 | [CONFIRMADO — limite da tarefa] Atualizar somente docs/, sem cadastro operacional, alteração de banco/funcionalidades ou baixa de estoque. Sem implementação da Fase 4, commit ou push. |
+
+**[DERIVADO]** N fornadas inteiras positivas produzem 50N unidades de cada sabor e 100N no total. A receita informada é por duas formas conjuntamente, não por forma: não multiplicá-la por duas nem duplicar massa/cobertura em receitas independentes por sabor. O rendimento 50 por forma não identifica código/tamanho de forma existente. P-05 parcialmente resolvida pelos dados reais; equivalências e catálogos restantes continuam pendentes. P-06 resolvida quanto à produção conjunta fixa, não quanto a estoque insuficiente ou correções/retroatividade. Os grupos culinários não aprovam automaticamente modelo de tabelas de componentes ou regra de alocação de custo por sabor.
+
 ## Atualização — Fase 3, 16/11/2026
 
 As decisões abaixo decorrem da autorização expressa no anexo “IMPLEMENTAÇÃO DA FASE 3” nesta sessão e da resposta complementar sobre o dia da validade. Prevalecem sobre as propostas históricas apenas nos escopos descritos.

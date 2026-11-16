@@ -1,5 +1,16 @@
 # Pendências — Segredinhos Pão de Mel
 
+## Atualização documental — receita real, 16/11/2026
+
+Receita recebida e registrada em [RECEITA_ESTHER.md](RECEITA_ESTHER.md), decisões J-19 a J-21. A Fase 4 não foi autorizada nem iniciada.
+
+- **P-05 — parcialmente resolvida:** ingredientes e quantidades culinárias foram informados, com 500 g de doce de leite Itambé e 1,5 kg de chocolate fracionado Harald Top; rendimento confirmado em 100 unidades por fornada, 50 por sabor. Faltam conteúdo/unidade das embalagens, medida efetiva do leite de vaca, equivalências reais dos utensílios por ingrediente, tipo das colheres do brigadeiro, demais marcas/apresentações e identificação das formas. Detalhes P-05-R1 a R5 no documento da receita. Não cadastrar automaticamente.
+- **P-06 — parcialmente resolvida:** uma fornada contém duas formas do mesmo tamanho, uma por sabor, e os sabores sempre são produzidos juntos. Quantidade operacional: inteiro positivo de fornadas. Não reapresentar produção individual ou proporção livre de sabores como decisões abertas do processo atual. Permanecem política de estoque insuficiente, relação com a forma cadastrada, correções/retroatividade e aprovação da modelagem revista.
+- **P-04 — custeio ainda pendente:** FEFO já aprovado para ordem física futura de consumo; decidir valorização dos ingredientes, precisão/arredondamento e, para custos por sabor, alocação dos componentes compartilhados. Não presumir custos iguais por produzir 50 unidades de cada sabor.
+- **P-13 — produção/correções:** a regra entregue na Fase 3 cobre compras e bloqueia estorno de lote consumido. Correção/estorno de produção e tratamento de dependências continuam sem definição.
+
+Antes da Fase 4: completar as medidas necessárias ao consumo em g/ml/un, aprovar o modelo por fornada e as regras restantes de estoque/custo/histórico, e conceder autorização específica. Valores ausentes não podem virar zero ou conversões estimadas. A relação “leite na mesma medida da embalagem” não é um volume conhecido. As seções históricas abaixo permanecem aplicáveis somente onde não foram superadas por J-19 a J-21.
+
 ## Situação vigente — Fase 3, 16/11/2026
 
 P-03 resolvida por rascunho persistente e confirmação integral. P-04 resolvida no alcance de entradas/lotes/movimentos e FEFO como política futura; método de custeio do consumo continua pendente para Fase 4. P-09 resolvida com alerta de 15 dias, exclusão de vencidos e bloqueio desde o início do próprio dia da validade, resposta expressa J-18 posterior ao anexo. P-13 resolvida para esta fase: edição em rascunho, estorno integral rastreável de compra confirmada sem consumo, novo lançamento para correção, bloqueio de estornos duplicados/negativos/consumidos.
