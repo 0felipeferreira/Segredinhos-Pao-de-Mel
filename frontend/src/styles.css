@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@layer base {
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  button { cursor: pointer; }
+  button:disabled { cursor: wait; opacity: .65; }
+  button:focus-visible { outline: 3px solid #af704c; outline-offset: 3px; }
+}
+@layer components {
+  .primary { border-radius: .75rem; background: #633928; color: white; padding: .85rem 1.25rem; font-weight: 600; }
+  .primary:hover { background: #4c2a1d; }
+  .secondary { border-radius: .75rem; border: 1px solid #cfbbab; padding: .65rem 1rem; font-weight: 600; font-size: .875rem; }
+}

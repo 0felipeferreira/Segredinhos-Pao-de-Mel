@@ -1,0 +1,29 @@
+# Dependências, ferramentas portáteis e caches locais
+.tools/
+.cache/
+.local/
+node_modules/
+target/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Segredos e configuração particular
+.env
+.env.*
+!.env.example
+application-local.properties
+!backend/src/main/resources/application-local.properties
+*.log
+*.pid
+*.key
+*.pem
+
+# IDE e sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
