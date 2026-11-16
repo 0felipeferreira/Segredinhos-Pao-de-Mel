@@ -1,6 +1,6 @@
 # Segredinhos Pão de Mel
 
-Aplicação web da Esther. **Fases 1 e 2:** acesso por PIN, sessão protegida, layout responsivo e cadastros básicos de ingredientes/marcas, apresentações comerciais, mercados e formas. Compras, estoque, receitas/produção, vendas e financeiro aguardam suas fases e não foram implementados. Resultados e roteiro manual em [RELATORIO_FASE2.md](docs/RELATORIO_FASE2.md).
+Aplicação web da Esther. **Fases 1 a 3:** acesso por PIN, sessão protegida, layout responsivo, cadastros básicos, compras com rascunhos e controle de estoque por lote/validade. Receitas/produção, vendas e financeiro aguardam suas fases. Resultados e roteiro manual de compras/estoque em [RELATORIO_FASE3.md](docs/RELATORIO_FASE3.md).
 
 Backend Java/Spring Boot com REST; frontend React/TypeScript/Tailwind com Vite; PostgreSQL, Maven, Flyway e JUnit. Interface pt-BR, moeda BRL e fuso de negócio **America/Araguaina**. A arquitetura foi avaliada e adotada conforme autorização do solicitante; [decisões](docs/DECISOES.md), [plano](docs/PLANO_IMPLEMENTACAO.md), [pendências](docs/PENDENCIAS.md), [segurança](docs/SEGURANCA.md) e [relatório da Fase 1](docs/RELATORIO_FASE1.md).
 
@@ -44,7 +44,7 @@ Se esquecer o PIN, o responsável com acesso administrativo local executa `./scr
 Terminal 1, a partir da raiz:
 
 ```powershell
-java -jar backend/target/segredinhos-backend-0.2.0-SNAPSHOT.jar --spring.profiles.active=local
+java -jar backend/target/segredinhos-backend-0.3.0-SNAPSHOT.jar --spring.profiles.active=local
 ```
 
 Terminal 2, também na raiz:
@@ -96,7 +96,7 @@ docs/                       Planejamento, decisões, segurança e evidências
 .tools/ .cache/ .local/      Gerados localmente; ignorados pelo Git
 ```
 
-Os arquivos ESPECIFICACAO.md e PROMPT_INICIAL_CODEX.md foram preservados. Somente as decisões posteriores explicitamente autorizadas substituem propostas da especificação; pendências de negócio não foram resolvidas por suposição. A Fase 2 foi autorizada e implementada. A Fase 3 exige nova autorização.
+Os arquivos ESPECIFICACAO.md e PROMPT_INICIAL_CODEX.md foram preservados. Somente as decisões posteriores explicitamente autorizadas substituem propostas da especificação. A Fase 3 foi autorizada e implementada; a Fase 4 exige nova autorização.
 
 ## Cadastros básicos — Fase 2
 
@@ -111,6 +111,11 @@ Depois de entrar com o PIN existente, a página inicial mostra os acessos a Ingr
 | `/ingredientes/{id}/apresentacoes` | Apresentações comerciais do ingrediente |
 | `/mercados` | Mercados e filiais |
 | `/formas` | Formas e rendimentos |
+| `/compras` | Histórico de compras e rascunhos |
+| `/compras/nova` | Criar rascunho e continuar com os itens |
+| `/compras/{id}` | Editar rascunho, confirmar ou consultar/estornar compra |
+| `/estoque` | Saldos de todos os ingredientes e alertas |
+| `/estoque/{ingredientId}` | Lotes, origens e movimentos do ingrediente |
 
 O frontend usa React Router com histórico do navegador. Voltar/Avançar, links diretos e atualização de páginas internas são suportados pelo servidor Vite usado no desenvolvimento. A sessão é verificada ao abrir e ao mudar de página; sem sessão válida, a tela pede o PIN e não carrega os cadastros. Após entrar por um link interno, a página solicitada é mantida. URLs desconhecidas mostram uma página com retorno ao início.
 
@@ -127,3 +132,23 @@ Nome/marca, nome/filial e código de forma são únicos, inclusive entre inativo
 O Flyway aplica V2 na primeira inicialização da versão 0.2, preservando V1 e o acesso existente. Nenhum cadastro operacional é inserido automaticamente. Se houver uma instância antiga na porta 8080, encerre-a com Ctrl+C no terminal dela e inicie o novo JAR; a aplicação antiga não oferece estas APIs. Não inicialize nem redefina o PIN existente.
 
 API protegida: GET/POST `/api/catalogs/ingredients`, `/markets`, `/molds`; PUT nas mesmas rotas com `/{id}`. Apresentações: GET/POST `/api/catalogs/ingredients/{ingredientId}/packages` e PUT com `/{id}`. GET `/api/catalogs/flavors` retorna os dois sabores. Mutações exigem sessão e CSRF. Respostas: 201 criação, 200 consulta/edição, 400 dados inválidos, 404 inexistente, 409 duplicata, 401 sem sessão e 403 sem CSRF. Não existe endpoint DELETE.
+
+## Compras e estoque — Fase 3
+
+Em Compras → Nova compra, selecione mercado/filial ativos e a data. Salve o cabeçalho para abrir o rascunho persistente e adicionar itens. Cada item escolhe ingrediente/marca e apresentação ativos, quantidade inteira positiva de pacotes, preço positivo por pacote e validade. A data da compra deve ser até hoje; a validade não pode anteceder a compra. Linhas com preços/validades diferentes originam lotes separados.
+
+O rascunho fica salvo em Compras e pode ser retomado após fechar o navegador. Apenas itens efetivamente salvos são persistidos; campos ainda não enviados não são salvos automaticamente. É possível editar mercado/data, adicionar, editar e remover itens enquanto o estado for Rascunho. A remoção é lógica e não apaga registros do banco. Rascunhos não alteram estoque.
+
+Confirmar compra exige revisão da ação e grava todos os lotes/movimentos em uma transação. Cadastros são revalidados na confirmação; se algum foi inativado, corrija o rascunho ou reative o cadastro. Uma compra confirmada fica somente para consulta ou estorno. Para corrigir, estorne e registre nova compra; histórico original e movimentos permanecem. Não há estorno parcial. Estornos duplicados não geram novos movimentos, e lotes consumidos têm o estorno bloqueado.
+
+Estoque lista ingredientes ativos e inativos, inclusive sem entradas. O saldo é a soma dos movimentos, sem saldo paralelo no cadastro. Registrado mantém os lotes vencidos; utilizável exclui validade igual ou anterior a hoje, por decisão explícita do proprietário de bloquear desde o início do dia da validade. A tela mostra separadamente o saldo vencido/bloqueado pela validade de hoje. Alertas próximos incluem os próximos 15 dias; lotes já bloqueados também aparecem na API de alertas. Datas são calculadas em America/Araguaina, independentemente do fuso da sessão PostgreSQL/JVM.
+
+Não há baixa por produção, perda/descarte automático, receitas, vendas, lista automática, comparação de preços ou relatório financeiro. FEFO está aprovado como política para futura baixa por lote, ainda não implementada.
+
+Limites técnicos: pacotes de 1 a 2.147.483.647; preço por pacote até 999.999.999.999,99, com 2 decimais. Quantidades e valores são calculados com BigDecimal/NUMERIC, enviados como texto decimal para preservar precisão no frontend. Preços não ficam no cadastro da apresentação. Nome/marca, descrição/conteúdo/unidade e mercado/filial são preservados no histórico do lançamento.
+
+Todas as mutações de compra exigem CSRF e header `Idempotency-Key` UUID. O cliente mantém a mesma chave para a mesma requisição após falha de rede. As revisões detectam alterações concorrentes; em conflito, atualize a compra e confira seu estado antes de editar novamente. Confirmação e estorno repetidos não duplicam estoque, inclusive após reabrir a página. Em resposta perdida na criação do rascunho, consulte Compras para localizar o registro antes de iniciar outro.
+
+API: GET/POST `/api/purchases`, GET/PUT `/api/purchases/{id}`, PUT `/api/purchases/{id}/items/{itemId}`, POST nas ações `/items/{itemId}/remove`, `/confirm` e `/reverse` da compra. Consultas GET `/api/stock`, `/api/stock/{ingredientId}` e `/api/stock/alerts`. Detalhes em [RELATORIO_FASE3.md](docs/RELATORIO_FASE3.md).
+
+O novo JAR é 0.3.0-SNAPSHOT. Encerre a instância antiga do backend antes de iniciar a nova na porta 8080; não apague .local/ nem reinicialize o PIN. Flyway aplicará V3 na primeira inicialização, preservando V1/V2 e os cadastros. O script access.ps1 somente mudou a referência ao JAR; a política de acesso permanece igual.

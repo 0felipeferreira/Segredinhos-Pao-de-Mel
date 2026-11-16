@@ -3,6 +3,8 @@ import { ApiError, get, post } from './api'
 import { Link, Route, Routes, useLocation } from 'react-router'
 import CatalogPage, { PresentationsPage } from './CatalogPage'
 import AuthenticatedLayout, { HomePage } from './AuthenticatedLayout'
+import { PurchasesPage, PurchasePage } from './Purchases'
+import StockPage from './Stock'
 
 type View = 'loading' | 'login' | 'home' | 'unavailable'
 
@@ -80,6 +82,11 @@ export default function App() {
     const expired = () => { setView('login'); setChanging(false) }
     return <AuthenticatedLayout busy={busy} onLogout={logout}>
       <Routes>
+        <Route path="/compras" element={<PurchasesPage onUnauthorized={expired} />} />
+        <Route path="/compras/nova" element={<PurchasePage key="new-purchase" onUnauthorized={expired} />} />
+        <Route path="/compras/:id" element={<PurchasePage key={location.pathname} onUnauthorized={expired} />} />
+        <Route path="/estoque" element={<StockPage key="stock" onUnauthorized={expired} />} />
+        <Route path="/estoque/:ingredientId" element={<StockPage key={location.pathname} onUnauthorized={expired} />} />
         <Route path="/" element={<HomePage>{pinControls}</HomePage>} />
         <Route path="/ingredientes" element={<CatalogPage key="ingredients" kind="ingredients" onUnauthorized={expired} />} />
         <Route path="/mercados" element={<CatalogPage key="markets" kind="markets" onUnauthorized={expired} />} />

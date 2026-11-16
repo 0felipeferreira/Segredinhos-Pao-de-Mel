@@ -1,7 +1,7 @@
 param([Parameter(Mandatory = $true)] [ValidateSet('initialize','reset')] [string]$Action)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$jarPath = Join-Path $projectRoot 'backend/target/segredinhos-backend-0.2.0-SNAPSHOT.jar'
+$jarPath = Join-Path $projectRoot 'backend/target/segredinhos-backend-0.3.0-SNAPSHOT.jar'
 if (-not (Test-Path -LiteralPath $jarPath)) { throw 'Execute scripts/maven.ps1 package antes de administrar o acesso.' }
 Push-Location $projectRoot
 try {

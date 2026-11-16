@@ -1,5 +1,15 @@
 # Pendências — Segredinhos Pão de Mel
 
+## Situação vigente — Fase 3, 16/11/2026
+
+P-03 resolvida por rascunho persistente e confirmação integral. P-04 resolvida no alcance de entradas/lotes/movimentos e FEFO como política futura; método de custeio do consumo continua pendente para Fase 4. P-09 resolvida com alerta de 15 dias, exclusão de vencidos e bloqueio desde o início do próprio dia da validade, resposta expressa J-18 posterior ao anexo. P-13 resolvida para esta fase: edição em rascunho, estorno integral rastreável de compra confirmada sem consumo, novo lançamento para correção, bloqueio de estornos duplicados/negativos/consumidos.
+
+Pacotes inteiros positivos, preços positivos, datas até hoje, validade não anterior à compra e cadastros ativos foram expressamente definidos. Cadastros inativados durante o rascunho são revalidados na confirmação, que fica bloqueada até correção/reativação. Nenhuma convenção de consumo no dia da validade permanece aberta após a resposta complementar.
+
+Não há pendência de negócio bloqueando os fluxos entregues da Fase 3. Permanecem para suas fases: receita/dados reais e configurações (P-05/P-06), valorização do consumo (parte de P-04), regras de vendas/custos/recebimentos (P-07/P-08/P-12/P-14), lista/comparação (P-10/P-11) e disponibilização (parte operacional de P-01/P-02). Estorno de lote consumido permanece explicitamente bloqueado até regra futura; não será inferido automaticamente na Fase 4.
+
+Aceite manual com dados/PIN reais continua com o proprietário. A Fase 4 exige nova autorização. O levantamento histórico abaixo conserva os IDs e não reabre decisões posteriores J-13 a J-18.
+
 ## Atualização de situação — 16/11/2026, Fase 2
 
 O solicitante autorizou exclusivamente a Fase 2 e resolveu a estrutura/unidades/validações da P-05 para os cadastros, conforme J-05 a J-11 em DECISOES.md. Ingrediente/marca, apresentações múltiplas, g/ml/un e conversões kg/L, identidade mercado/filial, forma/rendimento e inativação foram implementados. A parte de P-05 relativa aos dados reais e receitas/rendimentos operacionais continua dependente do fornecimento de Esther. Não há necessidade de preencher cadastros fictícios para entregar a estrutura.

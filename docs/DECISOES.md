@@ -1,5 +1,24 @@
 # Decisões e propostas — Segredinhos Pão de Mel
 
+## Atualização — Fase 3, 16/11/2026
+
+As decisões abaixo decorrem da autorização expressa no anexo “IMPLEMENTAÇÃO DA FASE 3” nesta sessão e da resposta complementar sobre o dia da validade. Prevalecem sobre as propostas históricas apenas nos escopos descritos.
+
+| ID | Decisão aprovada |
+|---|---|
+| J-13 | Compras com mercado, data e itens; pacotes inteiros positivos, preço positivo, data de compra até hoje e validade não anterior à compra. Mercado, ingrediente e apresentação ativos em novos lançamentos; revalidar ao confirmar. |
+| J-14 | Rascunhos persistidos, com edição/remoção de itens e sem estoque. Confirmação integral transacional, sem duplicação. |
+| J-15 | Lotes por item de aquisição, separando compra/preço/validade; preservar quantidade original, origem e histórico de movimentos. Saldo calculado sem redundância, em g/ml/un e conversões exatas. |
+| J-16 | Aviso de 15 dias, vencidos preservados e excluídos do utilizável; nenhum descarte/perda automática; America/Araguaina. FEFO aprovado exclusivamente como política de consumo futuro, sem baixa por produção nesta fase. |
+| J-17 | Rascunho editável; compra confirmada corrigida por estorno rastreável e novo lançamento. Preservar original, impedir duplicação, negativo e estorno de lote já consumido até regra específica. |
+| J-18 | Após a pergunta de esclarecimento, solicitante respondeu “Bloqueado desde o início do dia”. A convenção deixou de ser pendente: validade igual a hoje já não compõe saldo utilizável. |
+
+Escolhas técnicas dentro da autorização: estados DRAFT/CONFIRMED/REVERSED; confirmação e estorno de toda a compra; um lote por linha efetivada; linhas removidas de rascunho recebem flag lógica. UUIDs e revisão otimista; Idempotency-Key persistida com SHA-256 do tipo/destino/conteúdo da requisição na mesma transação. Reenvio idêntico retorna referência anterior; reutilização para conteúdo diferente gera conflito. A compra é travada para edição/confirmação/estorno; os lotes são travados em ordem estável no estorno. O saldo vem exclusivamente dos movimentos. Índices únicos impedem entrada/estorno duplicado, e trigger bloqueia movimento negativo ou estorno incompatível/consumido. Movimentos não recebem UPDATE/DELETE; a coluna id de stock_lots recebe UPDATE apenas para permitir o bloqueio FOR UPDATE do PostgreSQL, sem permissão para alterar quantidade/origem. Futuro consumo usará estrutura por lote; não há endpoint/tela para consumo nesta entrega.
+
+Preços NUMERIC(14,2), quantidades de pacotes inteiras até 2.147.483.647, conteúdo-base NUMERIC(21,6) e quantidade original/movimentos NUMERIC(31,6) acomodam o produto dos limites aprovados nos cadastros. Totais e saldos são derivados; medidas/valores decimais são strings no JSON. Snapshots dos catálogos são capturados no salvamento do cabeçalho/item e ficam congelados após confirmar. O método de valorização do consumo na produção continua pendente para a Fase 4; valor de aquisição não equivale a custo de produção/venda.
+
+Fase 3 exclusivamente; não autoriza receitas, produção, vendas, financeiro, lista, comparação, deploy, commit ou push. Relatório: [RELATORIO_FASE3.md](RELATORIO_FASE3.md).
+
 ## Atualização — navegação da Fase 2, 16/11/2026
 
 J-12 — [CONFIRMADO] Solicitante autorizou refatorar somente a navegação e a apresentação do frontend: início em `/`, módulos em `/ingredientes`, `/mercados`, `/formas`, layout compartilhado, menu lateral/compacto, histórico do navegador, URLs internas e proteção por PIN. Sem alteração das regras de negócio, backend, banco ou cadastros existentes; Fase 3 continua sem autorização.

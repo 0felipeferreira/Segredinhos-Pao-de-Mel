@@ -94,7 +94,7 @@ describe('páginas e navegação autenticada', () => {
     expect(await screen.findByText('Nenhum cadastro. Adicione somente os dados reais da empresa.')).toBeInTheDocument()
   })
 
-  it.each(['/ingredientes', '/mercados', '/formas', '/ingredientes/test-id/apresentacoes'])('protege a URL %s sem PIN válido', async path => {
+  it.each(['/ingredientes', '/mercados', '/formas', '/ingredientes/test-id/apresentacoes', '/compras', '/compras/nova', '/compras/test-id', '/estoque', '/estoque/test-id'])('protege a URL %s sem PIN válido', async path => {
     const mock = vi.fn().mockResolvedValue(reply({}, 401))
     vi.stubGlobal('fetch', mock); renderApp(path)
     expect(await screen.findByLabelText('Seu PIN')).toBeInTheDocument()

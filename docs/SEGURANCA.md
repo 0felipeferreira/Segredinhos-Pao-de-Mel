@@ -1,5 +1,7 @@
 # Acesso e operação local — Fase 1
 
+Atualização da Fase 3: `/api/purchases/**` e `/api/stock/**` usam a mesma cadeia de sessão/CSRF, sem alteração de PIN ou política. O JAR administrativo passa a 0.3.0-SNAPSHOT. V3 concede DML restrito às novas tabelas; não concede DELETE e não permite UPDATE/DELETE de movimentos. `UPDATE(id)` em stock_lots atende o requisito do PostgreSQL para bloqueio FOR UPDATE, sem permitir atualização da quantidade/origem. Idempotência não armazena PIN, token CSRF ou cookie: guarda UUID, fingerprint do conteúdo de compra e referência ao resultado. Testes de migração e reinicialização preservam estado de acesso/sessão em banco descartável; nenhum procedimento operacional de initialize/reset foi executado.
+
 Atualização da Fase 2: a política e o código de autenticação permanecem preservados. As novas rotas `/api/catalogs/**` passam pela mesma cadeia Spring Security, sessão e CSRF. V2 concede apenas SELECT/INSERT/UPDATE nos quatro catálogos ao runtime, sem DELETE/TRUNCATE/DDL. A aplicação administrativa usa agora o JAR 0.2.0-SNAPSHOT; a leitura privada e os procedimentos de PIN não mudaram. Conforme a homologação local posterior à Fase 1, o PIN deste ambiente já está configurado e não deve ser inicializado novamente.
 
 Data: 16/11/2026. Uma única pessoa operacional: Esther. Recuperação administrativa local escolhida pelo solicitante após apresentação de alternativas. Não há cadastro público, PIN padrão, PIN de demonstração ou senha de usuário tradicional.

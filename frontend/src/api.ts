@@ -19,14 +19,14 @@ export async function post<T>(path: string, body?: unknown): Promise<T> {
   return mutate<T>(path, body, 'POST')
 }
 
-export async function mutate<T>(path: string, body: unknown, method: 'POST' | 'PUT'): Promise<T> {
+export async function mutate<T>(path: string, body: unknown, method: 'POST' | 'PUT', operationKey?: string): Promise<T> {
   // Reobter após autenticação/logout evita reutilizar token revogado. Nunca persistir PIN.
   const csrf = await get<Csrf>('/api/auth/csrf')
   return read<T>(await fetch(path, {
     method,
     credentials: 'same-origin',
     cache: 'no-store',
-    headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token },
+    headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token, ...(operationKey ? { 'Idempotency-Key': operationKey } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   }))
 }

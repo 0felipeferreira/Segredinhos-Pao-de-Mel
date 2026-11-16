@@ -1,5 +1,11 @@
 # Plano de implementação — Segredinhos Pão de Mel
 
+## Atualização — Fase 3, 16/11/2026
+
+Fase 3 autorizada e implementada conforme J-13 a J-18: F3-01 migração V3; F3-02 formulário móvel com rascunhos; F3-03 confirmação transacional/idempotente; F3-04 estorno rastreável; F3-05 saldo, lotes, validade e histórico; F3-06 testes de concorrência, integração, reinicialização e interface. Relatório em [RELATORIO_FASE3.md](RELATORIO_FASE3.md).
+
+Escopo RF-02/03/04/05/18 e validade de RF-12. Não há alerta de insuficiência por receita nem capacidade produtiva (Fase 4). Não há lista/comparação/relatórios financeiros (Fase 6). FEFO somente registrado para futura baixa. Fase 4 não iniciada e não autorizada. Seções abaixo preservam o planejamento histórico no alcance ainda aplicável.
+
 ## Situação vigente — 16/11/2026
 
 Fases 0 e 1 concluídas conforme confirmação do solicitante. Fase 2 autorizada e implementada com as regras J-05 a J-11; banco, API, telas, validações e testes entregues. F2-01/F2-02/F2-03 concluídas. F2-04 verificada em banco descartável sem seeds operacionais e por sessões HTTP independentes; homologação em dispositivos físicos continua na Fase 7. Sem compras ou tela de estoque. Dados reais e aceite manual dependem do proprietário.

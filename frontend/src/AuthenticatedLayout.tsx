@@ -6,6 +6,8 @@ const modules = [
   { path: '/ingredientes', title: 'Ingredientes', detail: 'Ingredientes, marcas e apresentações', symbol: '01' },
   { path: '/mercados', title: 'Mercados', detail: 'Mercados e suas filiais', symbol: '02' },
   { path: '/formas', title: 'Formas', detail: 'Códigos e rendimentos', symbol: '03' },
+  { path: '/compras', title: 'Compras', detail: 'Rascunhos e histórico de compras', symbol: '04' },
+  { path: '/estoque', title: 'Estoque', detail: 'Saldos, lotes e validades', symbol: '05' },
 ]
 
 export default function AuthenticatedLayout({ children, busy, onLogout }: { children: ReactNode; busy: boolean; onLogout: () => void }) {
@@ -13,7 +15,7 @@ export default function AuthenticatedLayout({ children, busy, onLogout }: { chil
   const location = useLocation()
   const content = useRef<HTMLElement>(null)
   useEffect(() => {
-    const title = modules.find(module => module.path === location.pathname)?.title ?? (location.pathname.startsWith('/ingredientes/') ? 'Apresentações comerciais' : 'Página não encontrada')
+    const title = modules.find(module => module.path === location.pathname || (module.path !== '/' && location.pathname.startsWith(module.path + '/')))?.title ?? 'Página não encontrada'
     document.title = `${title} · Segredinhos Pão de Mel`
     content.current?.focus()
     window.scrollTo({ top: 0 })

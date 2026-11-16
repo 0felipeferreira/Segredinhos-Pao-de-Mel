@@ -76,6 +76,9 @@ class AccessIntegrationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder encoder;
     @Autowired ObjectMapper json;
+    @Autowired br.com.segredinhos.purchases.PurchaseService purchases;
+    @Autowired br.com.segredinhos.purchases.PurchaseRepository purchaseRepo;
+    @Autowired br.com.segredinhos.purchases.StockController stock;
     @Value("${local.server.port}") int port;
 
     @BeforeEach
@@ -92,7 +95,7 @@ class AccessIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT has_table_privilege(current_user, 'flyway_schema_history', 'UPDATE')", Boolean.class)).isFalse();
         assertThat(jdbc.queryForObject("SELECT pin_hash FROM access_state WHERE id=1", String.class)).isNull();
         assertThat(jdbc.queryForList("SELECT tablename FROM pg_tables WHERE schemaname='public'", String.class))
-            .containsExactlyInAnyOrder("access_state", "spring_session", "spring_session_attributes", "flyway_schema_history", "ingredients", "ingredient_packages", "markets", "molds");
+            .containsExactlyInAnyOrder("access_state", "spring_session", "spring_session_attributes", "flyway_schema_history", "ingredients", "ingredient_packages", "markets", "molds", "purchases", "purchase_items", "stock_lots", "stock_movements", "purchase_operations");
         var browser = new Browser();
         assertThat(browser.login(PIN).statusCode()).isEqualTo(503);
         assertThat(browser.get("/api/foundation").statusCode()).isEqualTo(401);
@@ -252,6 +255,138 @@ class AccessIntegrationTest {
         assertThat(browser.get("/api/catalogs/ingredients/"+java.util.UUID.randomUUID()+"/packages").statusCode()).isEqualTo(404);
     }
 
+    // Fixtures aleatórias exclusivas do PostgreSQL descartável. Nunca na base operacional.
+    record PurchaseFixture(java.util.UUID market,java.util.UUID ingredient,java.util.UUID pack) { }
+    PurchaseFixture fixture(String base,String unit,String content) {
+        var m=java.util.UUID.randomUUID(); var i=java.util.UUID.randomUUID(); var p=java.util.UUID.randomUUID();
+        jdbc.update("INSERT INTO markets(id,name,branch) VALUES (?,?,'')",m,"Mercado teste "+m);
+        jdbc.update("INSERT INTO ingredients(id,name,brand,base_unit) VALUES (?,?,'Marca teste',?)",i,"Ingrediente teste "+i,base);
+        jdbc.update("INSERT INTO ingredient_packages(id,ingredient_id,description,content,unit) VALUES (?,?,'Pacote teste',?,?)",p,i,new java.math.BigDecimal(content),unit);
+        return new PurchaseFixture(m,i,p);
+    }
+    java.util.UUID draft(PurchaseFixture f,java.time.LocalDate day) {
+        var id=java.util.UUID.randomUUID();
+        purchases.create(java.util.UUID.randomUUID(),new br.com.segredinhos.purchases.PurchaseController.Draft(id,f.market(),day));
+        return id;
+    }
+    void add(java.util.UUID id,PurchaseFixture f,String count,String price,java.time.LocalDate expiry,long revision) {
+        purchases.item(java.util.UUID.randomUUID(),id,java.util.UUID.randomUUID(),new br.com.segredinhos.purchases.PurchaseController.Item(f.ingredient(),f.pack(),new java.math.BigDecimal(count),new java.math.BigDecimal(price),expiry,revision));
+    }
+    @Test
+    void purchaseDraftEditingConfirmationAndReversalArePersistentAndIdempotent() throws Exception {
+        var f=fixture("g","kg","1.25"); var day=java.time.LocalDate.now(java.time.ZoneId.of("America/Araguaina"));
+        var id=draft(f,day); var item=java.util.UUID.randomUUID(); var key=java.util.UUID.randomUUID();
+        var input=new br.com.segredinhos.purchases.PurchaseController.Item(f.ingredient(),f.pack(),new java.math.BigDecimal("2"),new java.math.BigDecimal("12.35"),day.plusDays(10),0);
+        purchases.item(key,id,item,input); purchases.item(key,id,item,input);
+        assertThat(purchaseRepo.items(id)).hasSize(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stock_lots WHERE ingredient_id=?",Integer.class,f.ingredient())).isZero();
+        purchases.item(java.util.UUID.randomUUID(),id,item,new br.com.segredinhos.purchases.PurchaseController.Item(f.ingredient(),f.pack(),new java.math.BigDecimal("3"),new java.math.BigDecimal("12.35"),day.plusDays(10),1));
+        purchases.remove(java.util.UUID.randomUUID(),id,item,new br.com.segredinhos.purchases.PurchaseController.Revision(2));
+        assertThat(purchaseRepo.items(id)).isEmpty();
+        add(id,f,"2","12.35",day.plusDays(10),3);
+        assertThat(purchaseRepo.detail(id).get("total")).isEqualTo("24.70");
+        var confirmKey=java.util.UUID.randomUUID(); var rev=new br.com.segredinhos.purchases.PurchaseController.Revision(4);
+        purchases.confirm(confirmKey,id,rev); purchases.confirm(confirmKey,id,rev); purchases.confirm(java.util.UUID.randomUUID(),id,rev);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stock_lots WHERE ingredient_id=?",Integer.class,f.ingredient())).isEqualTo(1);
+        assertThat(new java.math.BigDecimal(((java.util.List<java.util.Map<String,Object>>)stock.lots(f.ingredient()).get("lots")).getFirst().get("balance").toString())).isEqualByComparingTo("2500");
+        jdbc.update("UPDATE ingredients SET name='Renomeado teste',brand='Outra marca teste',active=FALSE WHERE id=?",f.ingredient());
+        jdbc.update("UPDATE markets SET name='Outro mercado teste',active=FALSE WHERE id=?",f.market());
+        jdbc.update("UPDATE ingredient_packages SET description='Outra descrição teste',active=FALSE WHERE id=?",f.pack());
+        assertThat(purchaseRepo.items(id).getFirst().get("brand")).isEqualTo("Marca teste");
+        assertThat(purchaseRepo.items(id).getFirst().get("description")).isEqualTo("Pacote teste");
+        assertThat(purchaseRepo.detail(id).get("marketName").toString()).startsWith("Mercado teste");
+        var reverseKey=java.util.UUID.randomUUID(); var reverseRev=new br.com.segredinhos.purchases.PurchaseController.Revision(5);
+        purchases.reverse(reverseKey,id,reverseRev); purchases.reverse(reverseKey,id,reverseRev); purchases.reverse(java.util.UUID.randomUUID(),id,reverseRev);
+        assertThat(purchaseRepo.detail(id).get("status")).isEqualTo("REVERSED");
+        assertThat(jdbc.queryForObject("SELECT sum(m.quantity) FROM stock_movements m JOIN stock_lots l ON l.id=m.lot_id WHERE l.ingredient_id=?",java.math.BigDecimal.class,f.ingredient())).isEqualByComparingTo("0");
+        assertThat(purchaseRepo.items(id)).hasSize(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stock_movements m JOIN stock_lots l ON l.id=m.lot_id WHERE l.ingredient_id=?",Integer.class,f.ingredient())).isEqualTo(2);
+    }
+    @Test
+    void stockBoundariesUseBusinessDateAndSeparateEveryAcquisition() {
+        CLOCK.now.set(Instant.parse("2026-11-16T03:00:00Z"));
+        var day=java.time.LocalDate.of(2026,11,16); var f=fixture("ml","L","0.125"); var zero=fixture("un","un","1"); var id=draft(f,day.minusDays(5));
+        int[] offsets={-1,0,1,15,16};
+        for(int n=0;n<offsets.length;n++) add(id,f,"2",n==0?"1.23":"2.00",day.plusDays(offsets[n]),n);
+        purchases.confirm(java.util.UUID.randomUUID(),id,new br.com.segredinhos.purchases.PurchaseController.Revision(5));
+        var balances=(java.util.List<java.util.Map<String,Object>>)stock.stock().get("ingredients");
+        var row=balances.stream().filter(b->b.get("id").equals(f.ingredient())).findFirst().orElseThrow();
+        assertThat(new java.math.BigDecimal(row.get("registered").toString())).isEqualByComparingTo("1250");
+        assertThat(new java.math.BigDecimal(row.get("usable").toString())).isEqualByComparingTo("750");
+        assertThat(new java.math.BigDecimal(row.get("expired").toString())).isEqualByComparingTo("500");
+        assertThat(new java.math.BigDecimal(row.get("nearExpiry").toString())).isEqualByComparingTo("500");
+        assertThat(balances.stream().filter(b->b.get("id").equals(zero.ingredient())).findFirst().orElseThrow().get("registered")).isEqualTo("0");
+        assertThat(((java.util.List<?>)stock.lots(f.ingredient()).get("lots"))).hasSize(5);
+        assertThat(stock.alerts().stream().filter(b->b.get("ingredientId").equals(f.ingredient()))).hasSize(4);
+        CLOCK.now.set(Instant.parse("2026-11-16T02:59:59Z"));
+        assertThat(stock.stock().get("date")).isEqualTo(day.minusDays(1));
+    }
+    @Test
+    void concurrentConfirmationsAndEditsCannotDuplicateOrOverwriteStock() {
+        var f=fixture("un","un","3"); var day=java.time.LocalDate.now(java.time.ZoneId.of("America/Araguaina")); var id=draft(f,day); add(id,f,"4","0.10",day.plusDays(20),0);
+        var tasks=java.util.stream.IntStream.range(0,4).mapToObj(n->CompletableFuture.runAsync(()->purchases.confirm(java.util.UUID.randomUUID(),id,new br.com.segredinhos.purchases.PurchaseController.Revision(1)))).toList();
+        tasks.forEach(CompletableFuture::join);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stock_lots WHERE ingredient_id=?",Integer.class,f.ingredient())).isEqualTo(1);
+        assertThat(purchaseRepo.detail(id).get("total")).isEqualTo("0.40");
+        var draft=draft(f,day);
+        var edits=java.util.stream.IntStream.range(0,2).mapToObj(n->CompletableFuture.supplyAsync(()->{
+            try { add(draft,f,"1","1",day.plusDays(1),0);return true; } catch(org.springframework.web.server.ResponseStatusException e) { assertThat(e.getStatusCode().value()).isEqualTo(409);return false; }
+        })).toList();
+        assertThat(edits.stream().map(CompletableFuture::join).filter(Boolean::booleanValue).count()).isEqualTo(1);
+    }
+    @Test
+    void confirmationRollbackAndConsumedLotReversalLeaveNoPartialChanges() {
+        var f=fixture("g","g","10"); var other=fixture("g","g","10"); var day=java.time.LocalDate.now(java.time.ZoneId.of("America/Araguaina")); var id=draft(f,day);
+        add(id,f,"1","1",day.plusDays(1),0);add(id,other,"1","1",day.plusDays(2),1);
+        jdbc.update("UPDATE ingredient_packages SET active=FALSE WHERE id=?",other.pack());
+        assertThatThrownBy(()->purchases.confirm(java.util.UUID.randomUUID(),id,new br.com.segredinhos.purchases.PurchaseController.Revision(2))).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stock_lots l JOIN purchase_items i ON i.id=l.purchase_item_id WHERE i.purchase_id=?",Integer.class,id)).isZero();
+        assertThat(purchaseRepo.detail(id).get("status")).isEqualTo("DRAFT");
+        jdbc.update("UPDATE ingredient_packages SET active=TRUE WHERE id=?",other.pack());
+        purchases.confirm(java.util.UUID.randomUUID(),id,new br.com.segredinhos.purchases.PurchaseController.Revision(2));
+        var lot=jdbc.queryForObject("SELECT id FROM stock_lots WHERE ingredient_id=?",java.util.UUID.class,other.ingredient());
+        jdbc.update("INSERT INTO stock_movements(id,lot_id,type,quantity,occurred_at) VALUES (?,?,'CONSUMPTION',-1,now())",java.util.UUID.randomUUID(),lot);
+        assertThatThrownBy(()->purchases.reverse(java.util.UUID.randomUUID(),id,new br.com.segredinhos.purchases.PurchaseController.Revision(3))).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        assertThat(purchaseRepo.detail(id).get("status")).isEqualTo("CONFIRMED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stock_movements WHERE type='REVERSAL' AND lot_id IN (SELECT l.id FROM stock_lots l JOIN purchase_items i ON i.id=l.purchase_item_id WHERE i.purchase_id=?)",Integer.class,id)).isZero();
+        assertThatThrownBy(()->jdbc.update("INSERT INTO stock_movements(id,lot_id,type,quantity,occurred_at) VALUES (?,?,'CONSUMPTION',-999,now())",java.util.UUID.randomUUID(),lot)).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    }
+    @Test
+    void purchaseApisValidateRequestsAndPreserveAuthentication() throws Exception {
+        var browser=new Browser();var f=fixture("g","g","1");var day=java.time.LocalDate.now(java.time.ZoneId.of("America/Araguaina"));var id=java.util.UUID.randomUUID();var key=java.util.UUID.randomUUID();
+        for(String path:List.of("/api/purchases","/api/stock","/api/stock/alerts","/api/stock/"+f.ingredient())) assertThat(browser.get(path).statusCode()).isEqualTo(401);
+        access.administer(PIN,false);browser.login(PIN);
+        String draft="{\"id\":\""+id+"\",\"marketId\":\""+f.market()+"\",\"date\":\""+day+"\"}";
+        assertThat(browser.write("/api/purchases","POST",draft,key,false).statusCode()).isEqualTo(403);
+        assertThat(browser.write("/api/purchases","POST",draft,key,true).statusCode()).isEqualTo(201);
+        assertThat(browser.write("/api/purchases","POST",draft,key,true).statusCode()).isEqualTo(201);
+        assertThat(browser.write("/api/purchases","POST",draft.replace(day.toString(),day.minusDays(1).toString()),key,true).statusCode()).isEqualTo(409);
+        assertThat(browser.get("/api/purchases/"+id).body()).contains("DRAFT",f.market().toString());
+        var second=new Browser();second.login(PIN);assertThat(second.get("/api/purchases/"+id).body()).contains(id.toString());
+        String item="{\"ingredientId\":\""+f.ingredient()+"\",\"packageId\":\""+f.pack()+"\",\"packages\":1,\"packagePrice\":\"1.23\",\"expiryDate\":\""+day+"\",\"revision\":0}";
+        String itemPath="/api/purchases/"+id+"/items/"+java.util.UUID.randomUUID();
+        for(String invalid:List.of(item.replace("\"packages\":1","\"packages\":1.5"),item.replace("\"1.23\"","\"0\""),item.replace("\"1.23\"","\"1.234\""),item.replace(day.toString(),day.minusDays(1).toString()))) assertThat(browser.write(itemPath,"PUT",invalid,java.util.UUID.randomUUID(),true).statusCode()).isEqualTo(400);
+        jdbc.update("UPDATE ingredients SET active=FALSE WHERE id=?",f.ingredient());
+        assertThat(browser.write(itemPath,"PUT",item,java.util.UUID.randomUUID(),true).statusCode()).isEqualTo(400);
+        assertThat(browser.write("/api/purchases/"+id+"/confirm","POST","{\"revision\":0}",java.util.UUID.randomUUID(),true).statusCode()).isEqualTo(400);
+        assertThat(browser.write("/api/purchases","POST",draft.replace(id.toString(),java.util.UUID.randomUUID().toString()).replace(day.toString(),day.plusDays(1).toString()),java.util.UUID.randomUUID(),true).statusCode()).isEqualTo(400);
+        jdbc.update("UPDATE markets SET active=FALSE WHERE id=?",f.market());
+        assertThat(browser.write("/api/purchases","POST",draft.replace(id.toString(),java.util.UUID.randomUUID().toString()),java.util.UUID.randomUUID(),true).statusCode()).isEqualTo(400);
+        jdbc.update("UPDATE markets SET active=TRUE WHERE id=?",f.market());
+        jdbc.update("UPDATE ingredients SET active=TRUE WHERE id=?",f.ingredient());
+        assertThat(browser.write(itemPath,"PUT",item,java.util.UUID.randomUUID(),true).statusCode()).isEqualTo(200);
+        assertThat(json.readTree(browser.get("/api/purchases/"+id).body()).get("items").get(0).get("expiryDate").asString()).isEqualTo(day.toString());
+        assertThat(browser.write("/api/purchases/"+id+"/confirm","POST","{\"revision\":1}",java.util.UUID.randomUUID(),true).statusCode()).isEqualTo(200);
+        assertThat(browser.get("/api/purchases/"+id).body()).contains("CONFIRMED");
+        assertThat(browser.get("/api/stock").statusCode()).isEqualTo(200);
+        var lotResponse=browser.get("/api/stock/"+f.ingredient());
+        assertThat(lotResponse.statusCode()).isEqualTo(200);
+        assertThat(json.readTree(lotResponse.body()).get("lots").get(0).get("expiryDate").asString()).isEqualTo(day.toString());
+        assertThat(browser.get("/api/stock/alerts").statusCode()).isEqualTo(200);
+        assertThat(browser.write("/api/purchases/"+id+"/reverse","POST","{\"revision\":2}",java.util.UUID.randomUUID(),true).statusCode()).isEqualTo(200);
+        assertThat(browser.get("/api/purchases/"+id).body()).contains("REVERSED");
+    }
+
     class Browser {
         final CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
         final HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build();
@@ -277,6 +412,11 @@ class AccessIntegrationTest {
         HttpResponse<String> put(String path,String body) throws Exception {
             csrf();
             return client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).header("Content-Type","application/json").header(header,token).PUT(HttpRequest.BodyPublishers.ofString(body)).build(),HttpResponse.BodyHandlers.ofString());
+        }
+        HttpResponse<String> write(String path,String method,String body,java.util.UUID key,boolean withCsrf) throws Exception {
+            var builder=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).header("Content-Type","application/json").header("Idempotency-Key",key.toString());
+            if(withCsrf) { csrf();builder.header(header,token); }
+            return client.send(builder.method(method,HttpRequest.BodyPublishers.ofString(body)).build(),HttpResponse.BodyHandlers.ofString());
         }
     }
 
