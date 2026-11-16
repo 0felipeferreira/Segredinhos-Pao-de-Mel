@@ -5,8 +5,31 @@
   button { cursor: pointer; }
   button:disabled { cursor: wait; opacity: .65; }
   button:focus-visible { outline: 3px solid #af704c; outline-offset: 3px; }
+  a:focus-visible { outline: 3px solid #af704c; outline-offset: 4px; }
+  input, select { min-width: 0; }
 }
 @layer components {
+  .app-shell { min-height: 100dvh; background: #fbf6ef; color: #3f281e; }
+  .app-sidebar { padding: 1.25rem; background: #fffdfa; border-bottom: 1px solid #e8d9c9; }
+  .brand { display: inline-flex; align-items: center; gap: .75rem; }
+  .brand-mark { display: inline-flex; width: 2.8rem; height: 2.8rem; justify-content: center; align-items: center; border-radius: .9rem; background: #633928; color: white; font: 1.6rem Georgia, serif; }
+  .eyebrow { color: #81634f; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .15em; }
+  .nav-item { display: flex; align-items: center; gap: .8rem; padding: .85rem; border-radius: .9rem; color: #756257; font-size: .9rem; font-weight: 600; }
+  .nav-item:hover { background: #f8eee5; color: #3f281e; }
+  .nav-active { background: #633928; color: white; }
+  .nav-active:hover { background: #4c2a1d; color: white; }
+  .nav-symbol { font-size: .8rem; opacity: .8; width: 1.4rem; text-align: center; }
+  .app-topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid #e8d9c9; }
+  .app-content { max-width: 76rem; margin: auto; padding: 2rem 1.25rem 3rem; outline: none; overflow-wrap: anywhere; }
+  .module-card { display: block; min-width: 0; padding: 1.4rem; border: 1px solid #e8d9c9; border-radius: 1.3rem; background: #fffdfa; box-shadow: 0 3px 12px #63392806; transition: border-color .15s, box-shadow .15s; }
+  .module-card:hover { border-color: #af704c; box-shadow: 0 5px 20px #63392812; }
+  .text-link { color: #633928; font-size: .9rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+  .skip-link { position: fixed; top: -6rem; left: 1rem; z-index: 10; padding: .8rem; border-radius: .5rem; background: #633928; color: white; }
+  .skip-link:focus { top: 1rem; }
+  @media (min-width: 640px) { .app-content { padding: 2.5rem 2rem 4rem; } .app-topbar { padding: 1rem 2rem; } }
+  @media (min-width: 1024px) { .app-shell { display: grid; grid-template-columns: 16rem minmax(0, 1fr); } .app-sidebar { position: sticky; top: 0; height: 100dvh; overflow-y: auto; border-right: 1px solid #e8d9c9; border-bottom: 0; padding: 2rem 1.25rem; } }
+  .catalog-input { display: block; width: 100%; margin-top: .4rem; border: 1px solid #cfbbab; border-radius: .6rem; padding: .7rem; background: #fffdfa; font-weight: 400; }
+  .catalog-input:focus { outline: 2px solid #af704c; outline-offset: 2px; }
   .primary { border-radius: .75rem; background: #633928; color: white; padding: .85rem 1.25rem; font-weight: 600; }
   .primary:hover { background: #4c2a1d; }
   .secondary { border-radius: .75rem; border: 1px solid #cfbbab; padding: .65rem 1rem; font-weight: 600; font-size: .875rem; }

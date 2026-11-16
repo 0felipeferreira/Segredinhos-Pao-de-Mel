@@ -1,5 +1,7 @@
 # Acesso e operação local — Fase 1
 
+Atualização da Fase 2: a política e o código de autenticação permanecem preservados. As novas rotas `/api/catalogs/**` passam pela mesma cadeia Spring Security, sessão e CSRF. V2 concede apenas SELECT/INSERT/UPDATE nos quatro catálogos ao runtime, sem DELETE/TRUNCATE/DDL. A aplicação administrativa usa agora o JAR 0.2.0-SNAPSHOT; a leitura privada e os procedimentos de PIN não mudaram. Conforme a homologação local posterior à Fase 1, o PIN deste ambiente já está configurado e não deve ser inicializado novamente.
+
 Data: 16/11/2026. Uma única pessoa operacional: Esther. Recuperação administrativa local escolhida pelo solicitante após apresentação de alternativas. Não há cadastro público, PIN padrão, PIN de demonstração ou senha de usuário tradicional.
 
 ## Política implementada

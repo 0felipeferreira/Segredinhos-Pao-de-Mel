@@ -1,5 +1,33 @@
 # Decisões e propostas — Segredinhos Pão de Mel
 
+## Atualização — navegação da Fase 2, 16/11/2026
+
+J-12 — [CONFIRMADO] Solicitante autorizou refatorar somente a navegação e a apresentação do frontend: início em `/`, módulos em `/ingredientes`, `/mercados`, `/formas`, layout compartilhado, menu lateral/compacto, histórico do navegador, URLs internas e proteção por PIN. Sem alteração das regras de negócio, backend, banco ou cadastros existentes; Fase 3 continua sem autorização.
+
+Escolha técnica: React Router em modo declarativo, BrowserRouter/Routes/Route, Link/NavLink e rota adicional `/ingredientes/:ingredientId/apresentacoes`. Componente genérico de cadastros reaproveitado com módulo explícito; formulário e serviços HTTP mantidos. Sessão revalidada a cada URL, antes da exibição dos cadastros; resposta 401 das APIs também retorna à entrada. Os sabores permanecem fixos e a página inicial não cria indicadores de negócio.
+
+Relatório em [RELATORIO_NAVEGACAO_FASE2.md](RELATORIO_NAVEGACAO_FASE2.md). As atualizações anteriores abaixo continuam vigentes nos respectivos escopos.
+
+## Atualização — Fase 2, autorizada pelo solicitante em 16/11/2026
+
+A mensagem de autorização nesta sessão aprovou exclusivamente os cadastros básicos. Este registro posterior prevalece sobre o planejamento histórico abaixo no escopo da Fase 2.
+
+| ID | Decisão aprovada |
+|---|---|
+| J-05 | Cada combinação ingrediente/marca possui cadastro próprio. |
+| J-06 | Unidades-base g, ml e un; conversões explícitas kg→g e L→ml. Sem conversão massa↔volume. |
+| J-07 | Múltiplas apresentações por ingrediente, com descrição e conteúdo obrigatórios; preços somente nas compras futuras. |
+| J-08 | Mercado com nome obrigatório e filial opcional; identidade composta por nome/filial. |
+| J-09 | Forma com código único, descrição opcional e rendimento inteiro positivo obrigatório. |
+| J-10 | Cadastros inativáveis, sem exclusões que prejudiquem referências históricas; sabores exclusivamente Chocolate e Doce de Leite. |
+| J-11 | Preservar autenticação, tecnologias e convenções vigentes; implementar banco/API/telas/validações/testes/documentação. Nenhum dado fictício operacional, compra, estoque, produção, venda ou financeiro. Fase 3 exige autorização. |
+
+Escolhas técnicas dentro desta autorização: UUIDs, índices únicos que incluem inativos e ignoram caixa/espaços excedentes, filial ausente normalizada para texto vazio; conteúdo NUMERIC(18,6), limitado na entrada a 12 dígitos inteiros e 6 decimais; rendimento INTEGER positivo. Quantidades decimais são transmitidas como texto na API para evitar perda de precisão no JavaScript. Não há DELETE na API e o runtime não recebe DELETE/TRUNCATE/DDL nos catálogos. Unidade-base do ingrediente e conteúdo/unidade da apresentação são imutáveis; um novo tamanho exige outra apresentação, mantendo a anterior inativa. Nome/descrição, rendimento e estado ativo são editáveis; as futuras transações precisarão preservar snapshots dos dados usados, sem recalcular o passado.
+
+Backend mantém controllers finos e serviço JDBC parametrizado, com transações nas operações que bloqueiam ingrediente/apresentação. A API fecha os sabores em uma lista constante, sem CRUD nem dados operacionais fictícios. Migração V2 não insere catálogos e não modifica V1 ou tabelas de acesso. O backend passa a 0.2.0-SNAPSHOT; somente a referência ao JAR no script administrativo muda, sem alteração do procedimento de PIN.
+
+Entrega em [RELATORIO_FASE2.md](RELATORIO_FASE2.md). Regras de compras, validade, custeio, produção e vendas continuam pendentes.
+
 Atualizado em 16/11/2026. Fase 0 aceita; Fase 1 autorizada. Este registro preserva as pendências de negócio das fases posteriores.
 
 Fontes: [especificação](../ESPECIFICACAO.md), lida integralmente, [instruções iniciais](../PROMPT_INICIAL_CODEX.md) e autorização desta execução. Este documento não substitui a especificação.

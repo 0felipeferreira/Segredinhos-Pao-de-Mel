@@ -1,6 +1,6 @@
 # Segredinhos Pão de Mel
 
-Fundação da aplicação web da Esther. **Somente Fase 1:** acesso por PIN, sessão protegida, layout responsivo e configuração de desenvolvimento/testes. Compras, estoque, receitas/produção, vendas e financeiro aguardam suas fases e não foram implementados.
+Aplicação web da Esther. **Fases 1 e 2:** acesso por PIN, sessão protegida, layout responsivo e cadastros básicos de ingredientes/marcas, apresentações comerciais, mercados e formas. Compras, estoque, receitas/produção, vendas e financeiro aguardam suas fases e não foram implementados. Resultados e roteiro manual em [RELATORIO_FASE2.md](docs/RELATORIO_FASE2.md).
 
 Backend Java/Spring Boot com REST; frontend React/TypeScript/Tailwind com Vite; PostgreSQL, Maven, Flyway e JUnit. Interface pt-BR, moeda BRL e fuso de negócio **America/Araguaina**. A arquitetura foi avaliada e adotada conforme autorização do solicitante; [decisões](docs/DECISOES.md), [plano](docs/PLANO_IMPLEMENTACAO.md), [pendências](docs/PENDENCIAS.md), [segurança](docs/SEGURANCA.md) e [relatório da Fase 1](docs/RELATORIO_FASE1.md).
 
@@ -27,6 +27,8 @@ Em caso de bloqueio da política do PowerShell, siga a política aprovada pelo r
 
 ## Inicializar o acesso
 
+**Neste ambiente o PIN já está configurado, conforme a homologação local. Use o PIN existente. As instruções de inicialização abaixo destinam-se somente a uma base nova, ainda sem acesso.**
+
 Nenhum PIN padrão foi criado. Depois do build e com o PostgreSQL ativo, em terminal interativo:
 
 ```powershell
@@ -42,7 +44,7 @@ Se esquecer o PIN, o responsável com acesso administrativo local executa `./scr
 Terminal 1, a partir da raiz:
 
 ```powershell
-java -jar backend/target/segredinhos-backend-0.1.0-SNAPSHOT.jar --spring.profiles.active=local
+java -jar backend/target/segredinhos-backend-0.2.0-SNAPSHOT.jar --spring.profiles.active=local
 ```
 
 Terminal 2, também na raiz:
@@ -94,4 +96,34 @@ docs/                       Planejamento, decisões, segurança e evidências
 .tools/ .cache/ .local/      Gerados localmente; ignorados pelo Git
 ```
 
-Os arquivos ESPECIFICACAO.md e PROMPT_INICIAL_CODEX.md foram preservados. Somente as decisões posteriores explicitamente autorizadas substituem propostas da especificação; pendências de negócio não foram resolvidas por suposição. A Fase 2 exige nova autorização.
+Os arquivos ESPECIFICACAO.md e PROMPT_INICIAL_CODEX.md foram preservados. Somente as decisões posteriores explicitamente autorizadas substituem propostas da especificação; pendências de negócio não foram resolvidas por suposição. A Fase 2 foi autorizada e implementada. A Fase 3 exige nova autorização.
+
+## Cadastros básicos — Fase 2
+
+Depois de entrar com o PIN existente, a página inicial mostra os acessos a Ingredientes, Mercados e Formas, além da alteração de PIN. Use o menu lateral no computador ou o botão Menu no celular/tablet para navegar entre módulos. A opção Sair permanece disponível no cabeçalho. Cada combinação ingrediente/marca tem cadastro próprio; as apresentações ficam no link Apresentações de cada ingrediente. Os sabores são fixos: Chocolate e Doce de Leite.
+
+### Páginas e navegação
+
+| URL | Página |
+|---|---|
+| `/` | Boas-vindas, acessos aos módulos e alteração de PIN |
+| `/ingredientes` | Ingredientes e marcas |
+| `/ingredientes/{id}/apresentacoes` | Apresentações comerciais do ingrediente |
+| `/mercados` | Mercados e filiais |
+| `/formas` | Formas e rendimentos |
+
+O frontend usa React Router com histórico do navegador. Voltar/Avançar, links diretos e atualização de páginas internas são suportados pelo servidor Vite usado no desenvolvimento. A sessão é verificada ao abrir e ao mudar de página; sem sessão válida, a tela pede o PIN e não carrega os cadastros. Após entrar por um link interno, a página solicitada é mantida. URLs desconhecidas mostram uma página com retorno ao início.
+
+Após instalar novas dependências, reinicie somente o frontend: Ctrl+C no terminal do Vite e `./scripts/npm.ps1 run dev`. Se a porta 5173 já estiver ocupada por uma instância funcional, não inicie outra. Em uma nova cópia, execute `./scripts/npm.ps1 ci` antes de iniciar. O backend e o banco não precisam ser alterados para esta navegação.
+
+Quando houver implantação aprovada, o servidor de arquivos do frontend deverá encaminhar URLs internas para `index.html`, mantendo `/api` direcionado ao backend. O Vite já fornece esse comportamento localmente; não abrir os arquivos de dist diretamente. Não houve configuração de hospedagem nesta entrega.
+
+Verificações e roteiro manual da refatoração: [RELATORIO_NAVEGACAO_FASE2.md](docs/RELATORIO_NAVEGACAO_FASE2.md).
+
+Unidades-base: g, ml e un. Nas apresentações, kg converte explicitamente para g e L para ml (fator 1.000). Não há conversão entre massa e volume. Conteúdo usa decimal exato, até 12 dígitos inteiros e 6 decimais; a API transmite conteúdo/conversão como texto para preservar precisão no navegador. Formas exigem rendimento inteiro positivo, até 2.147.483.647 unidades. Preços pertencem às compras futuras.
+
+Nome/marca, nome/filial e código de forma são únicos, inclusive entre inativos, ignorando caixa e espaços excedentes. Filial vazia equivale à ausência de filial. Não há exclusão; use Inativar/Reativar. A unidade-base e as medidas de uma apresentação existente não são editáveis: inative a apresentação e crie outra para um novo tamanho. Alterações futuras nos catálogos não poderão reescrever transações históricas, a serem modeladas nas próximas fases.
+
+O Flyway aplica V2 na primeira inicialização da versão 0.2, preservando V1 e o acesso existente. Nenhum cadastro operacional é inserido automaticamente. Se houver uma instância antiga na porta 8080, encerre-a com Ctrl+C no terminal dela e inicie o novo JAR; a aplicação antiga não oferece estas APIs. Não inicialize nem redefina o PIN existente.
+
+API protegida: GET/POST `/api/catalogs/ingredients`, `/markets`, `/molds`; PUT nas mesmas rotas com `/{id}`. Apresentações: GET/POST `/api/catalogs/ingredients/{ingredientId}/packages` e PUT com `/{id}`. GET `/api/catalogs/flavors` retorna os dois sabores. Mutações exigem sessão e CSRF. Respostas: 201 criação, 200 consulta/edição, 400 dados inválidos, 404 inexistente, 409 duplicata, 401 sem sessão e 403 sem CSRF. Não existe endpoint DELETE.

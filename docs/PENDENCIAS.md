@@ -1,5 +1,13 @@
 # Pendências — Segredinhos Pão de Mel
 
+## Atualização de situação — 16/11/2026, Fase 2
+
+O solicitante autorizou exclusivamente a Fase 2 e resolveu a estrutura/unidades/validações da P-05 para os cadastros, conforme J-05 a J-11 em DECISOES.md. Ingrediente/marca, apresentações múltiplas, g/ml/un e conversões kg/L, identidade mercado/filial, forma/rendimento e inativação foram implementados. A parte de P-05 relativa aos dados reais e receitas/rendimentos operacionais continua dependente do fornecimento de Esther. Não há necessidade de preencher cadastros fictícios para entregar a estrutura.
+
+P-03/P-04/P-09/P-13 continuam pendentes para a Fase 3; demais pendências permanecem para suas fases. P-01/P-02/P-15 já resolvidas no alcance documentado. O PIN existente já foi configurado conforme a homologação posterior à Fase 1: não inicializar nem redefinir para testar cadastros. Ainda falta registrar o responsável operacional e realizar o aceite manual com o PIN privado.
+
+Próxima etapa: avaliar a entrega da Fase 2 e homologar cadastros com dados reais. Não avançar à Fase 3 sem autorização explícita e definições necessárias. As seções abaixo preservam o levantamento histórico; referências a aguardar autorização da Fase 2 foram superadas por esta aprovação.
+
 Atualizado em 16/11/2026. Fase 0 aceita; Fase 1 autorizada, com arquitetura Java adotada após avaliação técnica. Recuperação administrativa local escolhida pelo solicitante. Somente fases futuras e itens identificados abaixo permanecem pendentes.
 
 Fonte: [ESPECIFICACAO.md](../ESPECIFICACAO.md), especialmente §§3, 5 e 11. IDs P-01 a P-15 preservados. Propostas detalhadas em [DECISOES.md](DECISOES.md). As perguntas abaixo são para decisão posterior; nenhuma regra foi implementada.

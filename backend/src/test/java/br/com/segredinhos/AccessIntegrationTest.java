@@ -86,13 +86,13 @@ class AccessIntegrationTest {
     }
 
     @Test
-    void databaseHasOnlyFoundationAndNoDefaultPin() throws Exception {
+    void databaseHasApprovedCatalogsAndNoDefaultPin() throws Exception {
         assertThat(jdbc.queryForObject("SELECT current_user", String.class)).isEqualTo("segredinhos_app");
         assertThat(jdbc.queryForObject("SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls FROM pg_roles WHERE rolname=current_user", Boolean.class)).isFalse();
         assertThat(jdbc.queryForObject("SELECT has_table_privilege(current_user, 'flyway_schema_history', 'UPDATE')", Boolean.class)).isFalse();
         assertThat(jdbc.queryForObject("SELECT pin_hash FROM access_state WHERE id=1", String.class)).isNull();
         assertThat(jdbc.queryForList("SELECT tablename FROM pg_tables WHERE schemaname='public'", String.class))
-            .containsExactlyInAnyOrder("access_state", "spring_session", "spring_session_attributes", "flyway_schema_history");
+            .containsExactlyInAnyOrder("access_state", "spring_session", "spring_session_attributes", "flyway_schema_history", "ingredients", "ingredient_packages", "markets", "molds");
         var browser = new Browser();
         assertThat(browser.login(PIN).statusCode()).isEqualTo(503);
         assertThat(browser.get("/api/foundation").statusCode()).isEqualTo(401);
@@ -193,6 +193,65 @@ class AccessIntegrationTest {
         assertThat(response.body()).doesNotContain("123", "stackTrace", "pin_hash");
     }
 
+    @Test
+    void catalogsPersistValidateAndPreserveReferences() throws Exception {
+        // Todos os nomes, marcas e rendimentos abaixo são fixtures da base descartável.
+        access.administer(PIN, false);
+        var browser = new Browser();
+        for (String route : List.of("ingredients", "markets", "molds", "flavors")) {
+            assertThat(browser.get("/api/catalogs/"+route).statusCode()).isEqualTo(401);
+            assertThat(browser.post("/api/catalogs/"+route, "{}", true).statusCode()).isEqualTo(401);
+        }
+        browser.login(PIN);
+        String ingredient = "{\"name\":\"Ingrediente teste\",\"brand\":\"Marca teste\",\"baseUnit\":\"g\",\"active\":true}";
+        assertThat(browser.post("/api/catalogs/ingredients", ingredient, false).statusCode()).isEqualTo(403);
+        var created = browser.post("/api/catalogs/ingredients", ingredient, true);
+        assertThat(created.statusCode()).isEqualTo(201);
+        String id = json.readTree(created.body()).get("id").asString();
+        String packages = "/api/catalogs/ingredients/"+id+"/packages";
+        assertThat(browser.post("/api/catalogs/ingredients", ingredient.toUpperCase().replace("NAME","name").replace("BRAND","brand").replace("BASEUNIT","baseUnit").replace("ACTIVE","active").replace("TRUE","true").replace("\"G\"","\"g\""), true).statusCode()).isEqualTo(409);
+        assertThat(browser.post(packages, "{\"description\":\"Pacote teste\",\"content\":\"1.25\",\"unit\":\"kg\",\"active\":true}", true).statusCode()).isEqualTo(201);
+        var listed = json.readTree(browser.get(packages).body()).get(0);
+        assertThat(new java.math.BigDecimal(listed.get("baseContent").asString())).isEqualByComparingTo("1250");
+        String packageId = listed.get("id").asString();
+        assertThat(browser.post(packages, "{\"description\":\"Incompatível\",\"content\":1,\"unit\":\"L\",\"active\":true}", true).statusCode()).isEqualTo(400);
+        assertThat(browser.post(packages, "{\"description\":\"Inválido\",\"content\":0,\"unit\":\"g\",\"active\":true}", true).statusCode()).isEqualTo(400);
+        assertThat(browser.put(packages+"/"+packageId,"{\"description\":\"Pacote teste\",\"content\":2,\"unit\":\"kg\",\"active\":false}").statusCode()).isEqualTo(400);
+        assertThat(browser.put(packages+"/"+packageId,"{\"description\":\"Pacote teste\",\"content\":1.25,\"unit\":\"kg\",\"active\":false}").statusCode()).isEqualTo(200);
+        assertThat(browser.put("/api/catalogs/ingredients/"+id,ingredient.replace("true","false")).statusCode()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("SELECT active FROM ingredients WHERE id=?", Boolean.class,java.util.UUID.fromString(id))).isFalse();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ingredient_packages WHERE ingredient_id=?",Integer.class,java.util.UUID.fromString(id))).isEqualTo(1);
+        assertThat(browser.put("/api/catalogs/ingredients/"+id,ingredient.replace("\"g\"","\"ml\"")).statusCode()).isEqualTo(400);
+        var anotherBrowser = new Browser(); anotherBrowser.login(PIN);
+        assertThat(anotherBrowser.get(packages).body()).contains(packageId);
+        assertThat(anotherBrowser.get("/api/catalogs/flavors").body()).contains("Chocolate","Doce de Leite");
+        assertThat(jdbc.queryForObject("SELECT has_table_privilege(current_user,'ingredients','DELETE')",Boolean.class)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT has_table_privilege(current_user,'ingredients','TRUNCATE')",Boolean.class)).isFalse();
+    }
+
+    @Test
+    void marketsMoldsAndUnitsEnforceCatalogRules() throws Exception {
+        access.administer(PIN,false); var browser = new Browser(); browser.login(PIN);
+        String market="{\"name\":\"Mercado teste\",\"branch\":null,\"active\":true}";
+        assertThat(browser.post("/api/catalogs/markets",market,true).statusCode()).isEqualTo(201);
+        assertThat(browser.post("/api/catalogs/markets",market.replace("null","\"  \""),true).statusCode()).isEqualTo(409);
+        assertThat(browser.post("/api/catalogs/markets",market.replace("null","\"Filial teste\""),true).statusCode()).isEqualTo(201);
+        String mold="{\"code\":\"TESTE-01\",\"yieldUnits\":12,\"active\":true}";
+        assertThat(browser.post("/api/catalogs/molds",mold,true).statusCode()).isEqualTo(201);
+        assertThat(browser.post("/api/catalogs/molds",mold.replace("TESTE","teste"),true).statusCode()).isEqualTo(409);
+        for(String value:List.of("0","-1","1.5","2147483648")) assertThat(browser.post("/api/catalogs/molds",mold.replace(":12",":"+value),true).statusCode()).isEqualTo(400);
+        for(String unit:List.of("ml","un")) {
+            var response=browser.post("/api/catalogs/ingredients","{\"name\":\"Teste "+unit+"\",\"brand\":\"Teste\",\"baseUnit\":\""+unit+"\",\"active\":true}",true);
+            String id=json.readTree(response.body()).get("id").asString();
+            String path="/api/catalogs/ingredients/"+id+"/packages";
+            assertThat(browser.post(path,"{\"description\":\"Teste\",\"content\":2,\"unit\":\""+(unit.equals("ml")?"L":"un")+"\",\"active\":true}",true).statusCode()).isEqualTo(201);
+            assertThat(new java.math.BigDecimal(json.readTree(browser.get(path).body()).get(0).get("baseContent").asString())).isEqualByComparingTo(unit.equals("ml")?"2000":"2");
+        }
+        assertThat(browser.post("/api/catalogs/ingredients","{}",true).statusCode()).isEqualTo(400);
+        assertThat(browser.get("/api/catalogs/ingredients/not-a-uuid/packages").statusCode()).isEqualTo(400);
+        assertThat(browser.get("/api/catalogs/ingredients/"+java.util.UUID.randomUUID()+"/packages").statusCode()).isEqualTo(404);
+    }
+
     class Browser {
         final CookieManager cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
         final HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build();
@@ -215,6 +274,10 @@ class AccessIntegrationTest {
         }
 
         HttpResponse<String> login(String pin) throws Exception { return post("/api/auth/login", "{\"pin\":\"" + pin + "\"}", true); }
+        HttpResponse<String> put(String path,String body) throws Exception {
+            csrf();
+            return client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).header("Content-Type","application/json").header(header,token).PUT(HttpRequest.BodyPublishers.ofString(body)).build(),HttpResponse.BodyHandlers.ofString());
+        }
     }
 
     static class AdjustableClock extends Clock {

@@ -1,5 +1,11 @@
 # Plano de implementação — Segredinhos Pão de Mel
 
+## Situação vigente — 16/11/2026
+
+Fases 0 e 1 concluídas conforme confirmação do solicitante. Fase 2 autorizada e implementada com as regras J-05 a J-11; banco, API, telas, validações e testes entregues. F2-01/F2-02/F2-03 concluídas. F2-04 verificada em banco descartável sem seeds operacionais e por sessões HTTP independentes; homologação em dispositivos físicos continua na Fase 7. Sem compras ou tela de estoque. Dados reais e aceite manual dependem do proprietário.
+
+Resultados, limites e passos manuais em [RELATORIO_FASE2.md](RELATORIO_FASE2.md). Fase 3 não iniciada e sem autorização. O detalhamento das fases abaixo permanece como plano/histórico, com a condição de entrada da Fase 2 agora atendida.
+
 Atualizado em 16/11/2026. **Fase 0 aceita e Fase 1 implementada/verificada, aguardando avaliação do solicitante.** Arquitetura vigente: Java/Spring Boot no backend; React/TypeScript/Tailwind no frontend; PostgreSQL, REST, Maven, Flyway, JUnit. Fase 2 e posteriores não autorizadas. Entrega e verificações da fundação em [RELATORIO_FASE1.md](RELATORIO_FASE1.md).
 
 Fontes lidas integralmente: [ESPECIFICACAO.md](../ESPECIFICACAO.md) e [PROMPT_INICIAL_CODEX.md](../PROMPT_INICIAL_CODEX.md). Decisões e arquitetura em [DECISOES.md](DECISOES.md); perguntas, prioridades e riscos em [PENDENCIAS.md](PENDENCIAS.md).

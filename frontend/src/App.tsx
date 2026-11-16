@@ -1,23 +1,28 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError, get, post } from './api'
+import { Link, Route, Routes, useLocation } from 'react-router'
+import CatalogPage, { PresentationsPage } from './CatalogPage'
+import AuthenticatedLayout, { HomePage } from './AuthenticatedLayout'
 
 type View = 'loading' | 'login' | 'home' | 'unavailable'
 
 export default function App() {
+  const location = useLocation()
   const [view, setView] = useState<View>('loading')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [changing, setChanging] = useState(false)
+  const [verifiedPath, setVerifiedPath] = useState('')
 
   useEffect(() => {
     let active = true
-    get('/api/auth/session').then(() => { if (active) setView('home') })
+    get('/api/auth/session').then(() => { if (active) { setVerifiedPath(location.pathname); setView('home') } })
       .catch((error: unknown) => {
         if (!active) return
         setView(error instanceof ApiError && error.status === 401 ? 'login' : 'unavailable')
       })
     return () => { active = false }
-  }, [])
+  }, [location.pathname])
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -27,6 +32,7 @@ export default function App() {
     setBusy(true); setMessage('')
     try {
       await post('/api/auth/login', { pin })
+      setVerifiedPath(location.pathname)
       setView('home')
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Falha de conexão. Tente novamente.') }
     finally { setBusy(false) }
@@ -60,6 +66,30 @@ export default function App() {
     finally { setBusy(false) }
   }
 
+  const pinControls = <>
+    <button className="secondary mt-5" disabled={busy} onClick={() => { setChanging(!changing); setMessage('') }}>{changing ? 'Cancelar troca' : 'Alterar PIN'}</button>
+    {changing && <form className="mt-6 space-y-4 border-t border-[#e8d9c9] pt-6" onSubmit={changePin}>
+      <PinField name="currentPin" label="PIN atual" autoComplete="current-password" />
+      <PinField name="nextPin" label="Novo PIN" autoComplete="new-password" />
+      <PinField name="confirmation" label="Confirme o novo PIN" autoComplete="new-password" />
+      <p className="text-sm text-[#756257]">Use 8 dígitos, sem sequências simples. A alteração encerra o acesso em todos os dispositivos.</p>
+      <button className="primary w-full" disabled={busy}>{busy ? 'Salvando…' : 'Salvar novo PIN'}</button>
+    </form>}
+  </>
+  if (view === 'home' && verifiedPath === location.pathname) {
+    const expired = () => { setView('login'); setChanging(false) }
+    return <AuthenticatedLayout busy={busy} onLogout={logout}>
+      <Routes>
+        <Route path="/" element={<HomePage>{pinControls}</HomePage>} />
+        <Route path="/ingredientes" element={<CatalogPage key="ingredients" kind="ingredients" onUnauthorized={expired} />} />
+        <Route path="/mercados" element={<CatalogPage key="markets" kind="markets" onUnauthorized={expired} />} />
+        <Route path="/formas" element={<CatalogPage key="molds" kind="molds" onUnauthorized={expired} />} />
+        <Route path="/ingredientes/:ingredientId/apresentacoes" element={<PresentationsPage key={location.pathname} onUnauthorized={expired} />} />
+        <Route path="*" element={<section><h1 className="font-serif text-3xl">Página não encontrada</h1><p className="my-4">Escolha uma página no menu ou volte ao início.</p><Link to="/" className="text-link">Voltar ao início</Link></section>} />
+      </Routes>
+      {message && <p className="mt-5 rounded-xl bg-[#f8eee5] p-4 text-sm" role="alert">{message}</p>}
+    </AuthenticatedLayout>
+  }
   return <div className="min-h-dvh bg-[#fbf6ef] px-4 py-8 text-[#3f281e] sm:px-8 sm:py-14">
     <header className="mx-auto mb-8 max-w-3xl text-center">
       <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#633928] font-serif text-2xl text-white" aria-hidden="true">S</span>
@@ -67,7 +97,7 @@ export default function App() {
       <h1 className="mt-2 font-serif text-3xl sm:text-4xl">Segredinhos Pão de Mel</h1>
     </header>
     <main className="mx-auto max-w-lg rounded-3xl border border-[#e8d9c9] bg-white p-6 shadow-sm sm:p-10">
-      {view === 'loading' && <p role="status">Verificando seu acesso…</p>}
+      {(view === 'loading' || view === 'home') && <p role="status">Verificando seu acesso…</p>}
       {view === 'unavailable' && <div>
         <h2 className="font-serif text-2xl">Não foi possível conectar</h2>
         <p className="mt-3">Tente novamente em alguns instantes.</p>
@@ -81,21 +111,6 @@ export default function App() {
           <button className="primary w-full" disabled={busy}>{busy ? 'Acessando…' : 'Entrar'}</button>
         </form>
         <p className="mt-6 text-sm text-[#756257]">Esqueceu o PIN? Peça ao responsável pelo sistema para recuperar seu acesso.</p>
-      </>}
-      {view === 'home' && <>
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="font-serif text-2xl">Olá, Esther</h2>
-          <button className="secondary" disabled={busy} onClick={logout}>Sair</button>
-        </div>
-        <p className="mt-5 leading-relaxed">Seu acesso está pronto. As próximas funcionalidades serão disponibilizadas nas próximas etapas do projeto.</p>
-        <button className="secondary mt-6" disabled={busy} onClick={() => { setChanging(!changing); setMessage('') }}>{changing ? 'Cancelar troca' : 'Alterar PIN'}</button>
-        {changing && <form className="mt-6 space-y-4 border-t border-[#e8d9c9] pt-6" onSubmit={changePin}>
-          <PinField name="currentPin" label="PIN atual" autoComplete="current-password" />
-          <PinField name="nextPin" label="Novo PIN" autoComplete="new-password" />
-          <PinField name="confirmation" label="Confirme o novo PIN" autoComplete="new-password" />
-          <p className="text-sm text-[#756257]">Use 8 dígitos, sem sequências simples. A alteração encerra o acesso em todos os dispositivos.</p>
-          <button className="primary w-full" disabled={busy}>{busy ? 'Salvando…' : 'Salvar novo PIN'}</button>
-        </form>}
       </>}
       {message && <p className="mt-5 rounded-xl bg-[#f8eee5] p-4 text-sm" role="alert">{message}</p>}
     </main>
